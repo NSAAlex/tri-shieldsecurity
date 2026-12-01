@@ -6,8 +6,7 @@ import AddThreatForm from "./AddThreatForm";
 import { Tooltip } from "react-tooltip";
 import "./ThreatsSection.css";
 
-const API_URL =
-  "https://hello-world-n9kj.onrender.com/api/threats";
+const API_URL = "https://hello-world-n9kj.onrender.com/api/threats";
 
 const threatIcons = {
   Phishing: "mail",
