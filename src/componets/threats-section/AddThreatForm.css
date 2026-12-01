@@ -162,3 +162,116 @@
     align-items: stretch;
   }
 }
+
+
+/* FINAL PROJECT: Threat picture upload */
+
+.threat-image-field {
+  margin-top: 10px;
+  margin-bottom: 20px;
+}
+
+.threat-image-preview {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 18px;
+  margin: 10px 0 15px;
+  background: #101f40;
+  border: 1px solid rgba(53, 197, 232, 0.3);
+  border-radius: 8px;
+}
+
+.threat-image-preview img {
+  width: 130px;
+  height: 130px;
+  object-fit: contain;
+  background: #0a142b;
+  border: 1px solid rgba(53, 197, 232, 0.25);
+  border-radius: 6px;
+}
+
+.threat-image-details {
+  flex: 1;
+  min-width: 0;
+}
+
+.threat-image-details p {
+  color: #35c5e8;
+  font-size: 15px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.threat-image-details span {
+  color: #c4d0e5;
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.threat-image-field input[type="file"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  background: #101f40;
+  border: 1px dashed #35c5e8;
+  border-radius: 6px;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.threat-image-field input[type="file"]::file-selector-button {
+  background: #35c5e8;
+  color: #101f40;
+  border: none;
+  border-radius: 4px;
+  padding: 10px 16px;
+  margin-right: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.threat-image-field input[type="file"]::file-selector-button:hover {
+  background: #ffffff;
+}
+
+.threat-image-help {
+  color: #aabbd5;
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 8px;
+}
+
+.threat-remove-image {
+  align-self: flex-start;
+  background: transparent;
+  border: 1px solid #ff7777;
+  color: #ff7777;
+  padding: 8px 14px;
+  border-radius: 5px;
+  margin-top: 10px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.threat-remove-image:hover {
+  background: #ff7777;
+  color: #101f40;
+}
+
+@media (max-width: 600px) {
+  .threat-image-preview {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .threat-image-preview img {
+    width: 150px;
+    height: 150px;
+  }
+
+  .threat-image-field input[type="file"] {
+    font-size: 12px;
+  }
+}

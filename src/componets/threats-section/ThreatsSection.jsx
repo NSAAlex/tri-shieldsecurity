@@ -7,6 +7,7 @@ import { Tooltip } from "react-tooltip";
 import "./ThreatsSection.css";
 
 const API_URL = "https://hello-world-n9kj.onrender.com/api/threats";
+const SERVER_URL = new URL(API_URL).origin;
 
 const threatIcons = {
   Phishing: "mail",
@@ -317,12 +318,21 @@ function ThreatsSection() {
                       : "Low risk: monitor and maintain protections."
                   }
                 >
+                  {/* FINAL PROJECT: Display server picture */}
                   <InfoCard
                     icon={threatIcons[threat.name] || "shield"}
                     title={threat.name}
                     description={threat.description}
                     severity={threat.severity}
                     category={threat.category}
+                    image={
+                      threat.img_name
+                        ? new URL(
+                            threat.img_name,
+                            `${SERVER_URL}/`
+                          ).href
+                        : `${SERVER_URL}/images/threat-malware.png`
+                    }
                     variant="threat-card"
                   />
                 </div>
@@ -372,3 +382,4 @@ function ThreatsSection() {
 }
 
 export default ThreatsSection;
+

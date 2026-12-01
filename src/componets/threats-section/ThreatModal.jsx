@@ -2,7 +2,18 @@
 import React, { useEffect } from "react";
 import "./ThreatModal.css";
 
+const SERVER_URL = "https://hello-world-n9kj.onrender.com";
+
+const DEFAULT_IMAGE =
+  `${SERVER_URL}/images/threat-malware.png`;
+
 function ThreatModal({ threat, onClose, onEdit, onDelete }) {
+
+  // FINAL PROJECT: Retrieve threat picture from server.
+  const threatImage = threat.img_name
+    ? new URL(threat.img_name, `${SERVER_URL}/`).href
+    : DEFAULT_IMAGE;
+
   useEffect(() => {
     function handleEscape(event) {
       if (event.key === "Escape") {
@@ -64,6 +75,19 @@ function ThreatModal({ threat, onClose, onEdit, onDelete }) {
           <span>{threat.category}</span>
         </div>
 
+        {/* FINAL PROJECT: Display threat picture */}
+        <div className="threat-modal-image">
+          <img
+            src={threatImage}
+            alt={`${threat.name} cybersecurity threat`}
+            onError={(event) => {
+              if (event.currentTarget.src !== DEFAULT_IMAGE) {
+                event.currentTarget.src = DEFAULT_IMAGE;
+              }
+            }}
+          />
+        </div>
+
         <p className="threat-modal-description">
           {threat.description}
         </p>
@@ -117,3 +141,4 @@ function ThreatModal({ threat, onClose, onEdit, onDelete }) {
 }
 
 export default ThreatModal;
+

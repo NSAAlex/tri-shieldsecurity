@@ -1,3 +1,4 @@
+
 import { Link } from "react-router-dom";
 
 import {
@@ -40,6 +41,9 @@ const icons = {
   key: FiKey
 };
 
+const DEFAULT_IMAGE =
+  "https://hello-world-n9kj.onrender.com/images/threat-malware.png";
+
 function InfoCard({
   number,
   icon = "shield",
@@ -47,6 +51,7 @@ function InfoCard({
   description,
   severity,
   category,
+  image,
   link,
   linkText = "Show more",
   variant = ""
@@ -59,9 +64,25 @@ function InfoCard({
         <span className="card-number">{number}</span>
       )}
 
-      <div className="card-icon">
-        <Icon />
-      </div>
+      {/* FINAL PROJECT: Display uploaded threat pictures. */}
+      {image ? (
+        <div className="card-threat-image">
+          <img
+            src={image}
+            alt={title}
+            loading="lazy"
+            onError={(event) => {
+              if (event.currentTarget.src !== DEFAULT_IMAGE) {
+                event.currentTarget.src = DEFAULT_IMAGE;
+              }
+            }}
+          />
+        </div>
+      ) : (
+        <div className="card-icon">
+          <Icon />
+        </div>
+      )}
 
       <h3>{title}</h3>
 

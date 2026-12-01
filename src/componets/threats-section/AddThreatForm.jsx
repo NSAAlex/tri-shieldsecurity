@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import "./AddThreatForm.css";
 
 const initialForm = {
@@ -31,6 +31,15 @@ const labels = {
   how_we_defend: "How TRI-Shield Defends"
 };
 
+const allowedImageTypes = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif"
+];
+
+const maxImageSize = 5 * 1024 * 1024;
+
 function validateForm(form) {
   const errors = {};
 
@@ -54,6 +63,22 @@ function validateForm(form) {
   return errors;
 }
 
+function validateImage(file) {
+  if (!file) {
+    return "";
+  }
+
+  if (!allowedImageTypes.includes(file.type)) {
+    return "Only JPG, PNG, WEBP and GIF images are allowed.";
+  }
+
+  if (file.size > maxImageSize) {
+    return "Your image must be 5 MB or smaller.";
+  }
+
+  return "";
+}
+
 function AddThreatForm({
   apiUrl,
   onThreatAdded,
@@ -66,27 +91,71 @@ function AddThreatForm({
   const [status, setStatus] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+  // FINAL PROJECT: Image upload and preview.
+  const [image, setImage] = useState(null);
+  const [imagePreview, setImagePreview] = useState("");
+  const fileInputRef = useRef(null);
+
   const isEditing = Boolean(editingThreat);
 
-  // PROJECT PART 13: Populate the form when editing a threat.
+  const serverUrl = new URL(apiUrl, window.location.origin).origin;
+
+  const defaultImage =
+    `${serverUrl}/images/threat-malware.png`;
+
+  const existingImage = editingThreat?.img_name
+    ? new URL(
+        editingThreat.img_name,
+        `${serverUrl}/`
+      ).href
+    : "";
+
+  const displayedImage =
+    imagePreview || existingImage || defaultImage;
+
+
+  // PROJECT PART 13: Populate the form when editing.
   useEffect(() => {
     if (editingThreat) {
       setForm({
-        name: editingThreat.name,
-        severity: editingThreat.severity,
-        category: editingThreat.category,
-        common_target: editingThreat.common_target,
-        description: editingThreat.description,
-        how_it_works: editingThreat.how_it_works,
-        how_we_defend: editingThreat.how_we_defend
+        name: editingThreat.name || "",
+        severity: editingThreat.severity || "",
+        category: editingThreat.category || "",
+        common_target: editingThreat.common_target || "",
+        description: editingThreat.description || "",
+        how_it_works: editingThreat.how_it_works || "",
+        how_we_defend: editingThreat.how_we_defend || ""
       });
     } else {
       setForm({ ...initialForm });
     }
 
+    setImage(null);
     setErrors({});
     setStatus("");
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
   }, [editingThreat]);
+
+
+  // FINAL PROJECT: Create a preview of the selected image.
+  useEffect(() => {
+    if (!image) {
+      setImagePreview("");
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(image);
+
+    setImagePreview(previewUrl);
+
+    return () => {
+      URL.revokeObjectURL(previewUrl);
+    };
+  }, [image]);
+
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -104,10 +173,81 @@ function AddThreatForm({
     setStatus("");
   }
 
+
+  // FINAL PROJECT: Handle image selection.
+  function handleImageChange(event) {
+    const selectedImage = event.target.files[0];
+
+    setStatus("");
+
+    if (!selectedImage) {
+      setImage(null);
+
+      setErrors((previous) => ({
+        ...previous,
+        img: ""
+      }));
+
+      return;
+    }
+
+    const imageError = validateImage(selectedImage);
+
+    if (imageError) {
+      setImage(null);
+
+      setErrors((previous) => ({
+        ...previous,
+        img: imageError
+      }));
+
+      event.target.value = "";
+
+      return;
+    }
+
+    setImage(selectedImage);
+
+    setErrors((previous) => ({
+      ...previous,
+      img: ""
+    }));
+  }
+
+
+  // Remove a newly selected image before submitting.
+  function handleRemoveImage() {
+    setImage(null);
+
+    setErrors((previous) => ({
+      ...previous,
+      img: ""
+    }));
+
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+
+    setStatus("");
+  }
+
+
   async function handleSubmit(event) {
     event.preventDefault();
 
     const validationErrors = validateForm(form);
+
+    const imageError = validateImage(image);
+
+    if (imageError) {
+      validationErrors.img = imageError;
+    }
+
+    if (!isEditing && !image) {
+      validationErrors.img =
+        "Please select a picture for your cybersecurity threat.";
+    }
+
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length > 0) {
@@ -119,24 +259,27 @@ function AddThreatForm({
     setStatus("");
 
     try {
-      // PROJECT PART 13: Use PUT when editing and POST when adding.
       const requestUrl = isEditing
         ? `${apiUrl}/${editingThreat._id}`
         : apiUrl;
 
+
+      // FINAL PROJECT: Send text fields and image using FormData.
+      const formData = new FormData();
+
+      Object.entries(form).forEach(([key, value]) => {
+        formData.append(key, value.trim());
+      });
+
+      if (image) {
+        formData.append("img", image);
+      }
+
+
+      // Use PUT when editing and POST when adding.
       const response = await fetch(requestUrl, {
         method: isEditing ? "PUT" : "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(
-          Object.fromEntries(
-            Object.entries(form).map(([key, value]) => [
-              key,
-              value.trim()
-            ])
-          )
-        )
+        body: formData
       });
 
       const data = await response.json();
@@ -154,6 +297,12 @@ function AddThreatForm({
         );
       }
 
+      setImage(null);
+
+      if (fileInputRef.current) {
+        fileInputRef.current.value = "";
+      }
+
       if (isEditing) {
         onThreatUpdated(data.threat);
         setStatus("updated");
@@ -164,16 +313,20 @@ function AddThreatForm({
       }
 
       setErrors({});
+
     } catch (error) {
       console.error("Threat request failed:", error);
       setStatus(error.message);
+
     } finally {
       setSubmitting(false);
     }
   }
 
+
   return (
     <div className="add-threat-section" id="report-threat">
+
       <div className="add-threat-heading">
         <p className="section-label">
           {isEditing
@@ -198,11 +351,17 @@ function AddThreatForm({
       <form
         className="add-threat-form"
         onSubmit={handleSubmit}
+        encType="multipart/form-data"
         noValidate
       >
+
         <div className="add-threat-grid">
+
           <div className="threat-field">
-            <label htmlFor="threat-name">Threat Name</label>
+            <label htmlFor="threat-name">
+              Threat Name
+            </label>
+
             <input
               id="threat-name"
               name="name"
@@ -213,13 +372,17 @@ function AddThreatForm({
               disabled={submitting}
               required
             />
+
             {errors.name && (
               <small role="alert">{errors.name}</small>
             )}
           </div>
 
           <div className="threat-field">
-            <label htmlFor="threat-severity">Severity</label>
+            <label htmlFor="threat-severity">
+              Severity
+            </label>
+
             <select
               id="threat-severity"
               name="severity"
@@ -241,7 +404,10 @@ function AddThreatForm({
           </div>
 
           <div className="threat-field">
-            <label htmlFor="threat-category">Category</label>
+            <label htmlFor="threat-category">
+              Category
+            </label>
+
             <input
               id="threat-category"
               name="category"
@@ -259,7 +425,10 @@ function AddThreatForm({
           </div>
 
           <div className="threat-field">
-            <label htmlFor="threat-target">Common Target</label>
+            <label htmlFor="threat-target">
+              Common Target
+            </label>
+
             <input
               id="threat-target"
               name="common_target"
@@ -272,10 +441,98 @@ function AddThreatForm({
             />
 
             {errors.common_target && (
-              <small role="alert">{errors.common_target}</small>
+              <small role="alert">
+                {errors.common_target}
+              </small>
             )}
           </div>
+
         </div>
+
+
+        {/* FINAL PROJECT: Image upload field */}
+
+        <div className="threat-field threat-image-field">
+
+          <label htmlFor="threat-image">
+            {isEditing
+              ? "Update Threat Picture"
+              : "Threat Picture"}
+          </label>
+
+          <div className="threat-image-preview">
+
+            <img
+              src={displayedImage}
+              alt={
+                image
+                  ? "Selected threat preview"
+                  : "Current threat picture"
+              }
+              onError={(event) => {
+                if (event.currentTarget.src !== defaultImage) {
+                  event.currentTarget.src = defaultImage;
+                }
+              }}
+            />
+
+            <div className="threat-image-details">
+
+              <p>
+                {image
+                  ? "Selected Picture"
+                  : isEditing
+                  ? "Current Picture"
+                  : "Default Picture"}
+              </p>
+
+              <span>
+                {image
+                  ? image.name
+                  : isEditing
+                  ? "Select a new picture to replace the existing one."
+                  : "Upload a picture representing your cybersecurity threat."}
+              </span>
+
+            </div>
+
+          </div>
+
+          <input
+            id="threat-image"
+            name="img"
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            ref={fileInputRef}
+            onChange={handleImageChange}
+            disabled={submitting}
+            required={!isEditing}
+          />
+
+          <p className="threat-image-help">
+            Accepted formats: JPG, PNG, WEBP and GIF.
+            Maximum file size: 5 MB.
+          </p>
+
+          {image && (
+            <button
+              className="threat-remove-image"
+              type="button"
+              onClick={handleRemoveImage}
+              disabled={submitting}
+            >
+              Remove Selected Picture
+            </button>
+          )}
+
+          {errors.img && (
+            <small role="alert">{errors.img}</small>
+          )}
+
+        </div>
+
+
+        {/* Threat description fields */}
 
         {[
           ["description", "Description", 300],
@@ -283,6 +540,7 @@ function AddThreatForm({
           ["how_we_defend", "How TRI-Shield Defends", 1000]
         ].map(([name, label, maxLength]) => (
           <div className="threat-field" key={name}>
+
             <label htmlFor={`threat-${name}`}>
               {label}
             </label>
@@ -302,8 +560,10 @@ function AddThreatForm({
             {errors[name] && (
               <small role="alert">{errors[name]}</small>
             )}
+
           </div>
         ))}
+
 
         {status && (
           <p
@@ -322,7 +582,9 @@ function AddThreatForm({
           </p>
         )}
 
+
         <div className="threat-form-actions">
+
           <button
             className="threat-submit-button"
             type="submit"
@@ -345,8 +607,11 @@ function AddThreatForm({
               Cancel Edit
             </button>
           )}
+
         </div>
+
       </form>
+
     </div>
   );
 }
